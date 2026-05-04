@@ -119,3 +119,41 @@ if ( ! function_exists( 'kadence_defer_non_critical_styles' ) ) {
 }
 add_filter( 'style_loader_tag', 'kadence_defer_non_critical_styles', 10, 4 );
 
+
+if ( ! function_exists( 'kadence_dequeue_woo_css_on_non_woo_pages' ) ) {
+	/**
+	 * Skip loading Kadence's WooCommerce stylesheet on pages that have no WooCommerce
+	 * content, eliminating ~21 KiB of unused CSS on every non-shop page.
+	 */
+	function kadence_dequeue_woo_css_on_non_woo_pages() {
+		if ( ! function_exists( 'is_woocommerce' ) ) {
+			return;
+		}
+		if ( is_woocommerce() || is_cart() || is_checkout() || is_account_page() ) {
+			return;
+		}
+		wp_dequeue_style( 'kadence-woocommerce' );
+		wp_dequeue_style( 'kadence-account-woocommerce' );
+	}
+}
+add_action( 'wp_enqueue_scripts', 'kadence_dequeue_woo_css_on_non_woo_pages', 100 );
+
+
+if ( ! function_exists( 'kadence_dequeue_block_library_on_non_block_pages' ) ) {
+	/**
+	 * Remove the wp-block-library stylesheet on singular pages whose content
+	 * contains no blocks, saving ~15 KiB on classic-content pages.
+	 */
+	function kadence_dequeue_block_library_on_non_block_pages() {
+		if ( ! is_singular() ) {
+			return;
+		}
+		$post = get_post();
+		if ( $post && ! has_blocks( $post->post_content ) ) {
+			wp_dequeue_style( 'wp-block-library' );
+			wp_dequeue_style( 'wp-block-library-theme' );
+		}
+	}
+}
+add_action( 'wp_enqueue_scripts', 'kadence_dequeue_block_library_on_non_block_pages', 100 );
+
